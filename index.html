@@ -76,11 +76,8 @@
         .stats-single { margin-bottom: 1.8rem; border-bottom: 2px solid #0a5c2e; padding-bottom: 1.2rem; }
         .stats-row {
             display: grid;
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr 1fr;
             gap: 0.7rem;
-        }
-        @media (min-width: 640px) {
-            .stats-row { grid-template-columns: 1fr 1fr; }
         }
         .stat-card-single {
             background: #001a0a;
@@ -135,7 +132,6 @@
         }
         .tenant-card:hover { border-color: #3CFF7A; background: #00240e; transform: translateY(-2px); }
 
-        /* رأس البطاقة: رقم الدعوى + درجة التقاضي */
         .card-header {
             grid-area: header;
             display: flex;
@@ -161,7 +157,6 @@
             letter-spacing: 0.2px;
         }
 
-        /* اسم الدائرة */
         .tenant-name {
             grid-area: name;
             font-size: 1rem;
@@ -176,7 +171,6 @@
             border-radius: 6px;
         }
 
-        /* شبكة التفاصيل */
         .details-grid {
             grid-area: details;
             display: grid;
@@ -200,6 +194,7 @@
         .detail-label { font-size: 0.78rem; color: #A8E6B8; font-weight: 600; white-space: nowrap; }
         .detail-value { font-size: 1.05rem; font-weight: 700; color: #FFFFFF; direction: ltr; white-space: nowrap; line-height: 1.3; }
         .detail-value.date { color: #FFFFFF; }
+        .detail-value.greg { color: #7CFF9E; }
         .detail-value.time { color: #FFD84D; }
         .detail-value.old { color: #C8D8C8; font-size: 0.95rem; }
         .detail-value.old.empty { color: #6A8A6A; }
@@ -448,7 +443,6 @@
         .modal-body::-webkit-scrollbar-thumb { background: #0a5c2e; border-radius: 4px; }
         .modal-body::-webkit-scrollbar-thumb:hover { background: #0a7a3e; }
 
-        /* كارت الملاحظة في النافذة */
         .note-card {
             background: linear-gradient(145deg, #001a0a 0%, #000d04 100%);
             border: 1px solid #0a3d1f;
@@ -560,10 +554,9 @@
         }
         .note-error { color: #FF8A8A; word-break: break-word; direction: ltr; }
 
-        /* تحسينات للجوال */
         @media (max-width: 480px) {
             body { padding: 0.8rem; }
-            .stat-number-single { font-size: 1.7rem; }
+            .stat-number-single { font-size: 1.6rem; }
             .apartment-label { font-size: 1rem; }
             .tenant-name { font-size: 0.92rem; }
             .payment-system-inline { font-size: 0.82rem; }
@@ -593,7 +586,6 @@
 </head>
 <body>
 
-    <!-- شاشة البدء -->
     <div class="welcome-screen" id="welcomeScreen">
         <div class="logo-wrapper">
             <svg class="welcome-logo" viewBox="60 60 250 300" xmlns="http://www.w3.org/2000/svg">
@@ -605,12 +597,11 @@
         </div>
     </div>
 
-    <!-- التطبيق الرئيسي -->
     <div class="main-content" id="mainContent">
         <div class="app-container">
             <div class="main-header">
                 <h1>متابعة الجلسات القضائية</h1>
-                <p>مواعيد الجلسات القادمة مرتبة من الأقرب إلى الأبعد</p>
+                <p>مواعيد الجلسات مرتبة من الأقرب إلى الأبعد</p>
             </div>
 
             <div class="stats-single" id="statsSingle"></div>
@@ -622,14 +613,13 @@
         </div>
     </div>
 
-    <!-- نافذة الملاحظات -->
     <div class="modal-overlay" id="notesModal">
         <div class="modal-content">
             <div class="modal-header">
                 <div class="modal-title">
                     <span class="title-icon">📝</span>
                     <div>
-                        ملاحظات الدعوى
+                        إضافة ملاحظات
                         <small id="notesModalSubtitle"></small>
                     </div>
                 </div>
@@ -639,7 +629,6 @@
         </div>
     </div>
 
-    <!-- تحميل Supabase مع رابط احتياطي -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         if (!window.supabase) {
@@ -648,7 +637,6 @@
     </script>
 
     <script>
-        // ===== إعدادات Supabase =====
         const SUPABASE_URL = "https://qkfzbncbsutmmrjabmki.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_J8XqNl6HUVlRKiRGDqP7vQ_l0j6QWWx";
         const NOTES_TABLE = "galasat_notes";
@@ -664,13 +652,14 @@
             console.error('خطأ في تهيئة Supabase:', e);
         }
 
-        // إزالة شاشة البدء
         setTimeout(() => {
             const welcomeScreen = document.getElementById('welcomeScreen');
             if (welcomeScreen && welcomeScreen.parentNode) welcomeScreen.remove();
         }, 2600);
 
         // ===== بيانات الجلسات القضائية =====
+        // appointmentDateGregorian: تاريخ الموعد بالميلادي (YYYY-MM-DD) — هو الأساس في حساب الأيام المتبقية
+        // appointmentDate: تاريخ الموعد بالهجري (لللعرض)
         const sessionsData = [
             {
                 caseNumber: "1448120007",
@@ -679,6 +668,7 @@
                 caseDate: "1448-05-24",
                 appointmentType: "جلسة مرئية عن بعد",
                 appointmentDate: "1448-08-12",
+                appointmentDateGregorian: "2027-01-21",
                 appointmentTime: "09:25",
                 oldCaseNumber: ""
             },
@@ -689,6 +679,7 @@
                 caseDate: "1448-06-29",
                 appointmentType: "جلسة مرئية عن بعد",
                 appointmentDate: "1448-08-02",
+                appointmentDateGregorian: "2027-01-11",
                 appointmentTime: "10:00",
                 oldCaseNumber: ""
             },
@@ -699,6 +690,7 @@
                 caseDate: "1448-06-23",
                 appointmentType: "جلسة مرئية عن بعد",
                 appointmentDate: "1448-07-26",
+                appointmentDateGregorian: "2027-01-04",
                 appointmentTime: "09:15",
                 oldCaseNumber: ""
             },
@@ -709,16 +701,15 @@
                 caseDate: "1448-06-23",
                 appointmentType: "جلسة مرئية عن بعد",
                 appointmentDate: "1448-07-26",
+                appointmentDateGregorian: "2027-01-04",
                 appointmentTime: "09:10",
                 oldCaseNumber: ""
             }
         ];
 
         // ===== دوال مساعدة =====
-        function formatDate(d) {
-            if (!d) return "—";
-            return d;
-        }
+        function formatDate(d) { return d || "—"; }
+
         function todayISO() {
             const d = new Date();
             const y = d.getFullYear();
@@ -727,50 +718,25 @@
             return `${y}-${m}-${day}`;
         }
 
-        // تحويل التاريخ الهجري إلى ميلادي (تقريبي) لحساب الأيام المتبقية
-        // نستخدم محاولة التحويل عبر Date إن كان التاريخ ميلادياً، وإلا نحسب فرق تقديري
-        function parseHijriDate(hijriStr) {
-            // تحويل تقريبي: الهجري إلى ميلادي
-            // صيغة: YYYY-MM-DD (هجري)
-            if (!hijriStr) return null;
-            const parts = String(hijriStr).split('-').map(Number);
+        // حساب الأيام المتبقية بناءً على التاريخ الميلادي
+        function daysUntilGregorian(gregStr) {
+            if (!gregStr) return null;
+            const parts = String(gregStr).split('-').map(Number);
             if (parts.length !== 3 || parts.some(isNaN)) return null;
-            const [hy, hm, hd] = parts;
-            // معادلة تقريبية: الميلادي ≈ الهجري * 0.970224 + 621.5774
-            // لكن الأدق استخدام تحويل شهر بيوم
-            // نستخدم Intl إن دعم التقويم الهجري
-            try {
-                // تحويل تقريبي بسيط: كل سنة هجرية ≈ 354.367 يوم
-                // نقطة مرجعية: 1 هجري = 16 يوليو 622 ميلادي
-                const hijriEpoch = Date.UTC(622, 6, 16);
-                const daysPerHijriYear = 354.367;
-                const daysPerHijriMonth = daysPerHijriYear / 12;
-                const totalDays = (hy - 1) * daysPerHijriYear + (hm - 1) * daysPerHijriMonth + (hd - 1);
-                return new Date(hijriEpoch + totalDays * 86400000);
-            } catch (e) {
-                return null;
-            }
-        }
-
-        // حساب الأيام المتبقية حتى موعد الجلسة
-        function daysUntil(appointmentDateStr) {
-            const target = parseHijriDate(appointmentDateStr);
-            if (!target) return null;
+            const [y, m, d] = parts;
             const now = new Date();
             const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-            const targetUTC = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
-            const diffDays = Math.round((targetUTC - today) / 86400000);
-            return diffDays;
+            const target = Date.UTC(y, m - 1, d);
+            return Math.round((target - today) / 86400000);
         }
 
-        function renderCountdown(appointmentDateStr) {
-            const days = daysUntil(appointmentDateStr);
+        function renderCountdown(gregStr) {
+            const days = daysUntilGregorian(gregStr);
             if (days === null) {
                 return `<div class="countdown-bar cd-past"><span class="cd-icon">⏳</span><span>تعذر حساب الموعد</span></div>`;
             }
             if (days < 0) {
-                const abs = Math.abs(days);
-                return `<div class="countdown-bar cd-past"><span class="cd-icon">📅</span><span>مضى على الموعد <span class="cd-number">${abs}</span> يوم</span></div>`;
+                return `<div class="countdown-bar cd-past"><span class="cd-icon">📅</span><span>مضى على الموعد <span class="cd-number">${Math.abs(days)}</span> يوم</span></div>`;
             }
             if (days === 0) {
                 return `<div class="countdown-bar cd-today"><span class="cd-icon">🔔</span><span>الجلسة <span class="cd-number">اليوم</span></span></div>`;
@@ -781,30 +747,35 @@
             return `<div class="countdown-bar"><span class="cd-icon">📆</span><span>متبقي <span class="cd-number">${days}</span> يوم على الجلسة</span></div>`;
         }
 
+        // إحصائيات: جلسات مستقبلية / جلسات مضت
         function calculateStats() {
-            const total = sessionsData.length;
-            const uniqueCases = new Set(sessionsData.map(s => s.caseNumber)).size;
-            return { total, uniqueCases };
+            let future = 0, past = 0;
+            sessionsData.forEach(s => {
+                const d = daysUntilGregorian(s.appointmentDateGregorian);
+                if (d === null) return;
+                if (d >= 0) future++; else past++;
+            });
+            return { future, past };
         }
 
         function renderStats() {
             const c = document.getElementById('statsSingle');
             if (!c) return;
-            const { total, uniqueCases } = calculateStats();
+            const { future, past } = calculateStats();
             c.innerHTML = `
                 <div class="stats-row">
                     <div class="stat-card-single">
-                        <span class="stat-label-single">⚖️ إجمالي الجلسات</span>
+                        <span class="stat-label-single">📆 جلسات مستقبلية</span>
                         <div>
-                            <span class="stat-number-single">${total.toLocaleString('en')}</span>
-                            <span class="stat-sub">جلسة قضائية مسجلة</span>
+                            <span class="stat-number-single">${future.toLocaleString('en')}</span>
+                            <span class="stat-sub">جلسة قادمة</span>
                         </div>
                     </div>
                     <div class="stat-card-single">
-                        <span class="stat-label-single">📁 عدد الدعاوى</span>
+                        <span class="stat-label-single">🕰️ جلسات مضت</span>
                         <div>
-                            <span class="stat-number-single gold">${uniqueCases.toLocaleString('en')}</span>
-                            <span class="stat-sub">دعوى قضائية</span>
+                            <span class="stat-number-single gold">${past.toLocaleString('en')}</span>
+                            <span class="stat-sub">جلسة منصرمة</span>
                         </div>
                     </div>
                 </div>
@@ -812,7 +783,6 @@
         }
 
         // ===== الملاحظات (Supabase) =====
-        // عمود الربط: case_number (رقم الدعوى الموحد)
         let notesTenantColumn = null;
 
         async function detectNotesTenantColumn() {
@@ -826,15 +796,10 @@
                 if (error) throw error;
                 if (data && data.length > 0) {
                     const row = data[0];
-                    if (Object.prototype.hasOwnProperty.call(row, 'case_number')) {
-                        notesTenantColumn = 'case_number';
-                    } else if (Object.prototype.hasOwnProperty.call(row, 'tenant_id')) {
-                        notesTenantColumn = 'tenant_id';
-                    } else if (Object.prototype.hasOwnProperty.call(row, 'id')) {
-                        notesTenantColumn = 'id';
-                    } else {
-                        notesTenantColumn = 'case_number';
-                    }
+                    if (Object.prototype.hasOwnProperty.call(row, 'case_number')) notesTenantColumn = 'case_number';
+                    else if (Object.prototype.hasOwnProperty.call(row, 'tenant_id')) notesTenantColumn = 'tenant_id';
+                    else if (Object.prototype.hasOwnProperty.call(row, 'id')) notesTenantColumn = 'id';
+                    else notesTenantColumn = 'case_number';
                 } else {
                     notesTenantColumn = 'case_number';
                 }
@@ -871,7 +836,7 @@
 
         function updateNotesButtonLabel(buttonEl, count) {
             if (!buttonEl) return;
-            buttonEl.textContent = `📝 ملاحظات [${count}]`;
+            buttonEl.textContent = `📝 إضافة ملاحظات [${count}]`;
             if (count > 0) buttonEl.classList.add('has-notes');
             else buttonEl.classList.remove('has-notes');
         }
@@ -913,7 +878,6 @@
             }
         }
 
-        // نافذة الملاحظات: عرض + إضافة
         function showNotesModal(caseNumber, circuit, appointmentDate, notesBtnEl, notesSectionEl) {
             const modal = document.getElementById('notesModal');
             const subtitle = document.getElementById('notesModalSubtitle');
@@ -944,7 +908,6 @@
             const listContainer = document.getElementById('notesListContainer');
             textarea.focus();
 
-            // تحميل الملاحظات الحالية
             (async () => {
                 try {
                     const notes = await fetchNotes(caseNumber);
@@ -1008,28 +971,27 @@
             if (!gridContainer) return;
             gridContainer.innerHTML = '';
 
-            // ترتيب حسب تاريخ الموعد (الأقرب أولاً)
+            // ترتيب حسب التاريخ الميلادي (الأقرب أولاً)
             const sortedSessions = [...sessionsData].sort((a, b) => {
-                const da = parseHijriDate(a.appointmentDate);
-                const db = parseHijriDate(b.appointmentDate);
-                if (!da && !db) return 0;
-                if (!da) return 1;
-                if (!db) return -1;
+                const da = daysUntilGregorian(a.appointmentDateGregorian);
+                const db = daysUntilGregorian(b.appointmentDateGregorian);
+                if (da === null && db === null) return 0;
+                if (da === null) return 1;
+                if (db === null) return -1;
                 return da - db;
             });
 
             sortedSessions.forEach((session) => {
                 const {
                     caseNumber, degree, circuit, caseDate,
-                    appointmentType, appointmentDate, appointmentTime, oldCaseNumber
+                    appointmentType, appointmentDate, appointmentDateGregorian,
+                    appointmentTime, oldCaseNumber
                 } = session;
 
                 const oldCaseDisplay = oldCaseNumber && String(oldCaseNumber).trim() !== ''
-                    ? escapeHtml(oldCaseNumber)
-                    : '—';
+                    ? escapeHtml(oldCaseNumber) : '—';
                 const oldCaseClass = oldCaseNumber && String(oldCaseNumber).trim() !== ''
-                    ? 'detail-value old'
-                    : 'detail-value old empty';
+                    ? 'detail-value old' : 'detail-value old empty';
 
                 const card = document.createElement('div');
                 card.className = 'tenant-card';
@@ -1048,21 +1010,25 @@
                             <span class="detail-value">${escapeHtml(appointmentType || '—')}</span>
                         </div>
                         <div class="detail-item">
-                            <span class="detail-label">تاريخ الموعد</span>
+                            <span class="detail-label">تاريخ الموعد (هجري)</span>
                             <span class="detail-value date">${formatDate(appointmentDate)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">تاريخ الموعد (ميلادي)</span>
+                            <span class="detail-value greg">${formatDate(appointmentDateGregorian)}</span>
                         </div>
                         <div class="detail-item">
                             <span class="detail-label">وقت الموعد</span>
                             <span class="detail-value time">${escapeHtml(appointmentTime || '—')}</span>
                         </div>
-                        <div class="detail-item" style="grid-column: 1 / -1; border-left: none;">
+                        <div class="detail-item">
                             <span class="detail-label">رقم الدعوى القديم</span>
                             <span class="${oldCaseClass}">${oldCaseDisplay}</span>
                         </div>
                     </div>
-                    ${renderCountdown(appointmentDate)}
+                    ${renderCountdown(appointmentDateGregorian)}
                     <div class="card-footer">
-                        <button class="notes-button">📝 ملاحظات [—]</button>
+                        <button class="notes-button">📝 إضافة ملاحظات [—]</button>
                     </div>
                     <div class="card-notes-section"></div>
                 `;
@@ -1076,7 +1042,6 @@
                 });
 
                 gridContainer.appendChild(card);
-
                 refreshCardNotes(caseNumber, notesBtn, notesSection);
             });
 
@@ -1085,7 +1050,6 @@
             }
         }
 
-        // ===== ربط الأحداث =====
         document.getElementById('notesModalCloseBtn').addEventListener('click', closeNotesModal);
         document.getElementById('notesModal').addEventListener('click', (e) => {
             if (e.target === e.currentTarget) closeNotesModal();
