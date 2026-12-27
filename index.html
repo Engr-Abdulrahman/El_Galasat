@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>سكني | متابعة الجلسات القضائية</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* ===== شاشة البدء ===== */
+        .welcome-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(145deg, #001a0a 0%, #000d04 100%);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 3000;
+            animation: fadeInOut 2.5s ease-in-out forwards;
+            pointer-events: none;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; visibility: visible; }
+            15% { opacity: 1; }
+            85% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+        .logo-wrapper {
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; transform: translateY(15px);
+            animation: textFadeSlide 0.4s ease-out 0.1s forwards, textFadeOut 0.3s ease-in 2.2s forwards;
+        }
+        @keyframes textFadeSlide {
+            0% { opacity: 0; transform: translateY(15px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes textFadeOut {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-5px); }
+        }
+        .welcome-logo { width: 280px; height: auto; }
+        @media (max-width: 768px) { .welcome-logo { width: 200px; } }
+        @media (min-width: 1200px) { .welcome-logo { width: 350px; } }
+
+        /* ===== التطبيق ===== */
+        body {
+            background: #000a04;
+            font-family: 'IBM Plex Sans Arabic', 'Segoe UI', 'Tahoma', sans-serif;
+            font-weight: 500;
+            padding: 1rem;
+            color: #FFFFFF;
+            font-variant-numeric: lining-nums;
+            font-feature-settings: "ss02";
+        }
+        .app-container { max-width: 1600px; margin: 0 auto; }
+        .main-content { opacity: 0; animation: contentFadeIn 0.5s ease-out 0.3s forwards; }
+        @keyframes contentFadeIn { to { opacity: 1; } }
+
+        /* ===== الهيدر ===== */
+        .main-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #0a5c2e;
+            padding-bottom: 0.8rem;
+        }
+        .main-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #7CFF9E, #FFD84D);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+        .main-header p { color: #A8E6B8; font-size: 1rem; margin-top: 0.3rem; font-weight: 500; }
+
+        /* ===== الإحصائيات ===== */
+        .stats-single { margin-bottom: 1.8rem; border-bottom: 2px solid #0a5c2e; padding-bottom: 1.2rem; }
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.7rem;
+        }
+        @media (min-width: 640px) {
+            .stats-row { grid-template-columns: 1fr 1fr; }
+        }
+        .stat-card-single {
+            background: #001a0a;
+            border-radius: 10px;
+            padding: 1.1rem 0.8rem;
+            text-align: center;
+            border: 1px solid #0a5c2e;
+            transition: 0.2s ease;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.9);
+        }
+        .stat-card-single:hover { border-color: #3CFF7A; background: #00240e; transform: translateY(-2px); }
+        .stat-label-single {
+            font-size: 0.88rem; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.5px; color: #B8F0C8; margin-bottom: 0.5rem; display: block;
+        }
+        .stat-number-single {
+            font-size: 2.1rem; font-weight: 800; color: #3CFF7A;
+            line-height: 1.2; direction: ltr; display: block;
+        }
+        .stat-number-single.gold { color: #FFD84D; }
+        .stat-sub { font-size: 0.85rem; font-weight: 500; color: #A8E6B8; display: block; margin-top: 0.35rem; }
+
+        /* ===== شبكة الكروت ===== */
+        .cards-grid { display: grid; grid-template-columns: 1fr; gap: 0.9rem; }
+        @media (min-width: 640px) {
+            .cards-grid { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
+            body { padding: 1.5rem; }
+            .stat-number-single { font-size: 2.4rem; }
+            .main-header h1 { font-size: 2rem; }
+        }
+        @media (min-width: 1024px) { .cards-grid { gap: 1rem; } }
+
+        /* ===== كارت الجلسة ===== */
+        .tenant-card {
+            background: #001a0a;
+            border-radius: 10px;
+            padding: 1rem;
+            transition: all 0.2s ease;
+            border: 1px solid #0a5c2e;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.9);
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-areas:
+                "header"
+                "name"
+                "details"
+                "countdown"
+                "footer"
+                "notes";
+            gap: 0.7rem;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+        }
+        .tenant-card:hover { border-color: #3CFF7A; background: #00240e; transform: translateY(-2px); }
+
+        /* رأس البطاقة: رقم الدعوى + درجة التقاضي */
+        .card-header {
+            grid-area: header;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .apartment-label {
+            text-align: center;
+            direction: rtl;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #7CFF9E;
+            line-height: 1.35;
+            direction: ltr;
+            letter-spacing: 0.5px;
+        }
+        .payment-system-inline {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #FFD84D;
+            letter-spacing: 0.2px;
+        }
+
+        /* اسم الدائرة */
+        .tenant-name {
+            grid-area: name;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #FFFFFF;
+            line-height: 1.5;
+            word-break: break-word;
+            padding: 0.35rem 0.7rem;
+            border-right: 3px solid #FFD84D;
+            text-align: center;
+            background: rgba(60, 255, 122, 0.05);
+            border-radius: 6px;
+        }
+
+        /* شبكة التفاصيل */
+        .details-grid {
+            grid-area: details;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            background: #000d04;
+            padding: 0.4rem 0.7rem;
+            border-radius: 8px;
+            border: 1px solid #0a3d1f;
+        }
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            padding: 0.5rem 0.3rem;
+        }
+        .detail-item:nth-child(odd) { border-left: 1px solid rgba(60, 255, 122, 0.15); }
+        .detail-item:nth-child(-n+2) { border-bottom: 1px solid rgba(60, 255, 122, 0.15); }
+        .detail-label { font-size: 0.78rem; color: #A8E6B8; font-weight: 600; white-space: nowrap; }
+        .detail-value { font-size: 1.05rem; font-weight: 700; color: #FFFFFF; direction: ltr; white-space: nowrap; line-height: 1.3; }
+        .detail-value.date { color: #FFFFFF; }
+        .detail-value.time { color: #FFD84D; }
+        .detail-value.old { color: #C8D8C8; font-size: 0.95rem; }
+        .detail-value.old.empty { color: #6A8A6A; }
+
+        /* ===== شريط العدّاد ===== */
+        .countdown-bar {
+            grid-area: countdown;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.55rem 0.7rem;
+            border-radius: 8px;
+            background: linear-gradient(135deg, rgba(60, 255, 122, 0.12), rgba(255, 216, 77, 0.10));
+            border: 1px solid rgba(60, 255, 122, 0.35);
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #7CFF9E;
+            direction: rtl;
+        }
+        .countdown-bar .cd-icon { font-size: 1.05rem; }
+        .countdown-bar .cd-number { direction: ltr; font-weight: 800; color: #FFD84D; font-size: 1.05rem; }
+        .countdown-bar.cd-soon {
+            background: linear-gradient(135deg, rgba(255, 200, 60, 0.18), rgba(255, 150, 40, 0.14));
+            border-color: rgba(255, 200, 60, 0.55);
+            color: #FFD84D;
+        }
+        .countdown-bar.cd-today {
+            background: linear-gradient(135deg, rgba(255, 90, 90, 0.20), rgba(255, 60, 60, 0.14));
+            border-color: rgba(255, 90, 90, 0.6);
+            color: #FF8A8A;
+        }
+        .countdown-bar.cd-past {
+            background: linear-gradient(135deg, rgba(120, 120, 120, 0.15), rgba(80, 80, 80, 0.12));
+            border-color: rgba(120, 120, 120, 0.4);
+            color: #9AA89A;
+        }
+
+        /* ===== الأزرار ===== */
+        .card-footer {
+            grid-area: footer;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.55rem;
+            align-items: stretch;
+        }
+        .notes-button {
+            background: #00240e;
+            border: 1px solid #0a5c2e;
+            color: #B8F0C8;
+            padding: 0.6rem 0.5rem;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            width: 100%;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+        }
+        .notes-button:hover {
+            background: #003818;
+            border-color: #3CFF7A;
+            color: #7CFF9E;
+            transform: translateY(-1px);
+            box-shadow: 0 0 16px rgba(60, 255, 122, 0.5);
+        }
+        .notes-button:active { transform: translateY(0) scale(0.99); }
+        .notes-button.has-notes {
+            border-color: #FFD84D;
+            color: #FFE98A;
+        }
+        .notes-button.has-notes:hover {
+            border-color: #FFD84D;
+            box-shadow: 0 0 16px rgba(255, 216, 77, 0.45);
+        }
+
+        /* ===== قسم الملاحظات الظاهر أسفل البطاقة ===== */
+        .card-notes-section {
+            grid-area: notes;
+            background: #000d04;
+            border: 1px solid #0a3d1f;
+            border-radius: 8px;
+            padding: 0.55rem 0.65rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .card-notes-empty {
+            font-size: 0.82rem;
+            color: #5A7A5A;
+            text-align: center;
+            padding: 0.35rem 0.2rem;
+            font-weight: 500;
+        }
+        .card-note-item {
+            background: rgba(0, 13, 4, 0.55);
+            border-right: 3px solid #FFD84D;
+            border-radius: 0 6px 6px 0;
+            padding: 0.35rem 0.6rem;
+            font-size: 0.86rem;
+            color: #FFFFFF;
+            line-height: 1.7;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            white-space: normal;
+            text-align: justify;
+            text-justify: inter-word;
+            direction: rtl;
+        }
+        .card-note-item .note-date-inline {
+            font-weight: 700;
+            color: #A8E6B8;
+            direction: ltr;
+            unicode-bidi: plaintext;
+            margin-left: 0.15rem;
+        }
+        .card-note-item .note-text-inline { color: #FFFFFF; }
+
+        /* ===== التذييل ===== */
+        .footer-company {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            background: #00140a;
+            padding: 0.7rem;
+            border-radius: 10px;
+            color: #A8E6B8;
+            border-top: 1px solid #0a5c2e;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
+        /* ===== نافذة الملاحظات ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 8, 2, 0.88);
+            z-index: 4000;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            animation: modalFadeIn 0.25s ease-out;
+        }
+        .modal-overlay.active { display: flex; }
+        @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .modal-content {
+            background: linear-gradient(160deg, #002410 0%, #001206 100%);
+            border: 1px solid #0a7a3e;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 640px;
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.95),
+                0 0 0 1px rgba(60, 255, 122, 0.1),
+                0 0 40px rgba(60, 255, 122, 0.12);
+            animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+        }
+        @keyframes modalSlideUp {
+            from { transform: translateY(30px) scale(0.97); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.1rem 1.3rem;
+            background: linear-gradient(180deg, #002a12 0%, #001a0a 100%);
+            border-bottom: 1px solid #0a5c2e;
+            gap: 0.75rem;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .modal-header::after {
+            content: '';
+            position: absolute;
+            bottom: -1px; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #3CFF7A, transparent);
+            opacity: 0.6;
+        }
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #7CFF9E;
+            line-height: 1.4;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .modal-title .title-icon { font-size: 1.3rem; }
+        .modal-title small {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #A8E6B8;
+            margin-top: 0.25rem;
+            padding-right: 2rem;
+        }
+        .modal-close {
+            background: rgba(0, 40, 16, 0.8);
+            border: 1px solid #0a7a3e;
+            color: #7CFF9E;
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.25s ease;
+            flex-shrink: 0;
+            font-weight: 700;
+        }
+        .modal-close:hover {
+            background: #0a7a3e;
+            border-color: #3CFF7A;
+            color: #FFFFFF;
+            transform: rotate(90deg);
+            box-shadow: 0 0 16px rgba(60, 255, 122, 0.5);
+        }
+        .modal-body {
+            padding: 1.1rem 1.3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            overflow-y: auto;
+            min-height: 0;
+            flex: 1 1 auto;
+            scrollbar-width: thin;
+            scrollbar-color: #0a5c2e #000a04;
+        }
+        .modal-body::-webkit-scrollbar { width: 9px; }
+        .modal-body::-webkit-scrollbar-track { background: #000a04; border-radius: 4px; }
+        .modal-body::-webkit-scrollbar-thumb { background: #0a5c2e; border-radius: 4px; }
+        .modal-body::-webkit-scrollbar-thumb:hover { background: #0a7a3e; }
+
+        /* كارت الملاحظة في النافذة */
+        .note-card {
+            background: linear-gradient(145deg, #001a0a 0%, #000d04 100%);
+            border: 1px solid #0a3d1f;
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .note-card::before {
+            content: '';
+            position: absolute;
+            top: 0; right: 0;
+            width: 3px; height: 100%;
+            background: linear-gradient(180deg, #FFD84D, #7A5A10);
+            opacity: 0.8;
+        }
+        .note-date {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #A8E6B8;
+            direction: ltr;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: rgba(0, 40, 16, 0.6);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            width: fit-content;
+        }
+        .note-text {
+            font-size: 0.95rem;
+            color: #FFFFFF;
+            line-height: 1.75;
+            word-break: break-word;
+            border-right: 2px solid #FFD84D;
+            background: rgba(0, 13, 4, 0.5);
+            padding: 0.55rem 0.75rem 0.55rem 0.55rem;
+            border-radius: 0 6px 6px 0;
+            white-space: pre-wrap;
+            text-align: justify;
+            text-justify: inter-word;
+        }
+        .note-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            background: rgba(0, 13, 4, 0.6);
+            border: 1px solid #0a3d1f;
+            border-radius: 10px;
+            padding: 0.8rem;
+            flex-shrink: 0;
+        }
+        .note-form textarea {
+            width: 100%;
+            min-height: 80px;
+            resize: vertical;
+            background: #000d04;
+            border: 1px solid #0a5c2e;
+            border-radius: 8px;
+            color: #FFFFFF;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            font-size: 0.92rem;
+            padding: 0.6rem 0.7rem;
+            line-height: 1.6;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+        .note-form textarea:focus { border-color: #3CFF7A; }
+        .note-form textarea::placeholder { color: #5A7A5A; }
+        .note-form-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+        .note-form-actions button {
+            padding: 0.55rem 0.5rem;
+            border-radius: 30px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            transition: all 0.2s ease;
+            border: 1px solid #0a5c2e;
+            background: #00240e;
+            color: #B8F0C8;
+        }
+        .note-form-actions .save-btn {
+            border-color: #3CFF7A;
+            color: #7CFF9E;
+        }
+        .note-form-actions .save-btn:hover {
+            background: #003818;
+            box-shadow: 0 0 12px rgba(60, 255, 122, 0.35);
+        }
+        .note-form-actions .cancel-btn:hover {
+            background: #003818;
+            border-color: #FFD84D;
+        }
+        .note-form-actions button:active { transform: scale(0.98); }
+        .note-loading, .note-error {
+            text-align: center;
+            padding: 1.5rem 1rem;
+            font-size: 0.9rem;
+            color: #A8E6B8;
+        }
+        .note-error { color: #FF8A8A; word-break: break-word; direction: ltr; }
+
+        /* تحسينات للجوال */
+        @media (max-width: 480px) {
+            body { padding: 0.8rem; }
+            .stat-number-single { font-size: 1.7rem; }
+            .apartment-label { font-size: 1rem; }
+            .tenant-name { font-size: 0.92rem; }
+            .payment-system-inline { font-size: 0.82rem; }
+            .detail-value { font-size: 0.95rem; }
+            .detail-label { font-size: 0.72rem; }
+            .notes-button { font-size: 0.82rem; padding: 0.5rem 0.3rem; }
+            .details-grid { padding: 0.3rem 0.5rem; }
+            .detail-item { padding: 0.4rem 0.2rem; }
+            .footer-company { font-size: 0.7rem; padding: 0.6rem; }
+            .modal-header { padding: 0.9rem 1rem; }
+            .modal-body { padding: 0.9rem 1rem; }
+            .modal-title { font-size: 1rem; }
+            .note-text { font-size: 0.88rem; }
+            .card-note-item { font-size: 0.8rem; }
+            .countdown-bar { font-size: 0.85rem; }
+        }
+        @media (max-width: 380px) {
+            .apartment-label { font-size: 0.9rem; }
+            .tenant-name { font-size: 0.85rem; }
+            .payment-system-inline { font-size: 0.75rem; }
+            .detail-value { font-size: 0.88rem; }
+            .detail-label { font-size: 0.68rem; }
+            .notes-button { font-size: 0.76rem; }
+            .footer-company { font-size: 0.65rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- شاشة البدء -->
+    <div class="welcome-screen" id="welcomeScreen">
+        <div class="logo-wrapper">
+            <svg class="welcome-logo" viewBox="60 60 250 300" xmlns="http://www.w3.org/2000/svg">
+                <path d="M70 260 L118 230 L118 340 L70 340 Z" fill="#F5E8DA" />
+                <path d="M132 90 L170 66 L208 90 L208 130 L182 114 L182 340 L154 340 L154 204 L132 218 Z" fill="#F5E8DA" />
+                <path d="M214 160 L262 190 L262 246 L236 228 L236 340 L214 340 Z" fill="#F5E8DA" />
+                <path d="M274 248 L292 266 L292 340 L274 340 Z" fill="#F5E8DA" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- التطبيق الرئيسي -->
+    <div class="main-content" id="mainContent">
+        <div class="app-container">
+            <div class="main-header">
+                <h1>متابعة الجلسات القضائية</h1>
+                <p>مواعيد الجلسات القادمة مرتبة من الأقرب إلى الأبعد</p>
+            </div>
+
+            <div class="stats-single" id="statsSingle"></div>
+            <div class="cards-grid" id="tenantsGrid"></div>
+
+            <div class="footer-company">
+                شركة سكني للمقاولات العامة والعقارات
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الملاحظات -->
+    <div class="modal-overlay" id="notesModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="title-icon">📝</span>
+                    <div>
+                        ملاحظات الدعوى
+                        <small id="notesModalSubtitle"></small>
+                    </div>
+                </div>
+                <button class="modal-close" id="notesModalCloseBtn" aria-label="إغلاق">✕</button>
+            </div>
+            <div class="modal-body" id="notesModalBody"></div>
+        </div>
+    </div>
+
+    <!-- تحميل Supabase مع رابط احتياطي -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        if (!window.supabase) {
+            document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+        }
+    </script>
+
+    <script>
+        // ===== إعدادات Supabase =====
+        const SUPABASE_URL = "https://qkfzbncbsutmmrjabmki.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_J8XqNl6HUVlRKiRGDqP7vQ_l0j6QWWx";
+        const NOTES_TABLE = "galasat_notes";
+
+        let supabaseClient = null;
+        try {
+            if (window.supabase && typeof window.supabase.createClient === 'function') {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            } else {
+                console.warn('Supabase SDK لم يتم تحميله. الملاحظات ستكون غير متاحة.');
+            }
+        } catch (e) {
+            console.error('خطأ في تهيئة Supabase:', e);
+        }
+
+        // إزالة شاشة البدء
+        setTimeout(() => {
+            const welcomeScreen = document.getElementById('welcomeScreen');
+            if (welcomeScreen && welcomeScreen.parentNode) welcomeScreen.remove();
+        }, 2600);
+
+        // ===== بيانات الجلسات القضائية =====
+        const sessionsData = [
+            {
+                caseNumber: "1448120007",
+                degree: "ابتدائي",
+                circuit: "الدائرة الرقمية الخامسة والعشرون بعد المائة",
+                caseDate: "1448-05-24",
+                appointmentType: "جلسة مرئية عن بعد",
+                appointmentDate: "1448-08-12",
+                appointmentTime: "09:25",
+                oldCaseNumber: ""
+            },
+            {
+                caseNumber: "1448148983",
+                degree: "ابتدائي",
+                circuit: "الدائرة الرقمية الرابعة والعشرون بعد المائة",
+                caseDate: "1448-06-29",
+                appointmentType: "جلسة مرئية عن بعد",
+                appointmentDate: "1448-08-02",
+                appointmentTime: "10:00",
+                oldCaseNumber: ""
+            },
+            {
+                caseNumber: "1448143237",
+                degree: "ابتدائي",
+                circuit: "الدائرة الرقمية الثالثة والعشرون بعد المائة",
+                caseDate: "1448-06-23",
+                appointmentType: "جلسة مرئية عن بعد",
+                appointmentDate: "1448-07-26",
+                appointmentTime: "09:15",
+                oldCaseNumber: ""
+            },
+            {
+                caseNumber: "1448143297",
+                degree: "ابتدائي",
+                circuit: "الدائرة الرقمية الثالثة والعشرون بعد المائة",
+                caseDate: "1448-06-23",
+                appointmentType: "جلسة مرئية عن بعد",
+                appointmentDate: "1448-07-26",
+                appointmentTime: "09:10",
+                oldCaseNumber: ""
+            }
+        ];
+
+        // ===== دوال مساعدة =====
+        function formatDate(d) {
+            if (!d) return "—";
+            return d;
+        }
+        function todayISO() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        // تحويل التاريخ الهجري إلى ميلادي (تقريبي) لحساب الأيام المتبقية
+        // نستخدم محاولة التحويل عبر Date إن كان التاريخ ميلادياً، وإلا نحسب فرق تقديري
+        function parseHijriDate(hijriStr) {
+            // تحويل تقريبي: الهجري إلى ميلادي
+            // صيغة: YYYY-MM-DD (هجري)
+            if (!hijriStr) return null;
+            const parts = String(hijriStr).split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return null;
+            const [hy, hm, hd] = parts;
+            // معادلة تقريبية: الميلادي ≈ الهجري * 0.970224 + 621.5774
+            // لكن الأدق استخدام تحويل شهر بيوم
+            // نستخدم Intl إن دعم التقويم الهجري
+            try {
+                // تحويل تقريبي بسيط: كل سنة هجرية ≈ 354.367 يوم
+                // نقطة مرجعية: 1 هجري = 16 يوليو 622 ميلادي
+                const hijriEpoch = Date.UTC(622, 6, 16);
+                const daysPerHijriYear = 354.367;
+                const daysPerHijriMonth = daysPerHijriYear / 12;
+                const totalDays = (hy - 1) * daysPerHijriYear + (hm - 1) * daysPerHijriMonth + (hd - 1);
+                return new Date(hijriEpoch + totalDays * 86400000);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // حساب الأيام المتبقية حتى موعد الجلسة
+        function daysUntil(appointmentDateStr) {
+            const target = parseHijriDate(appointmentDateStr);
+            if (!target) return null;
+            const now = new Date();
+            const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+            const targetUTC = Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate());
+            const diffDays = Math.round((targetUTC - today) / 86400000);
+            return diffDays;
+        }
+
+        function renderCountdown(appointmentDateStr) {
+            const days = daysUntil(appointmentDateStr);
+            if (days === null) {
+                return `<div class="countdown-bar cd-past"><span class="cd-icon">⏳</span><span>تعذر حساب الموعد</span></div>`;
+            }
+            if (days < 0) {
+                const abs = Math.abs(days);
+                return `<div class="countdown-bar cd-past"><span class="cd-icon">📅</span><span>مضى على الموعد <span class="cd-number">${abs}</span> يوم</span></div>`;
+            }
+            if (days === 0) {
+                return `<div class="countdown-bar cd-today"><span class="cd-icon">🔔</span><span>الجلسة <span class="cd-number">اليوم</span></span></div>`;
+            }
+            if (days <= 7) {
+                return `<div class="countdown-bar cd-soon"><span class="cd-icon">⏰</span><span>متبقي <span class="cd-number">${days}</span> يوم على الجلسة</span></div>`;
+            }
+            return `<div class="countdown-bar"><span class="cd-icon">📆</span><span>متبقي <span class="cd-number">${days}</span> يوم على الجلسة</span></div>`;
+        }
+
+        function calculateStats() {
+            const total = sessionsData.length;
+            const uniqueCases = new Set(sessionsData.map(s => s.caseNumber)).size;
+            return { total, uniqueCases };
+        }
+
+        function renderStats() {
+            const c = document.getElementById('statsSingle');
+            if (!c) return;
+            const { total, uniqueCases } = calculateStats();
+            c.innerHTML = `
+                <div class="stats-row">
+                    <div class="stat-card-single">
+                        <span class="stat-label-single">⚖️ إجمالي الجلسات</span>
+                        <div>
+                            <span class="stat-number-single">${total.toLocaleString('en')}</span>
+                            <span class="stat-sub">جلسة قضائية مسجلة</span>
+                        </div>
+                    </div>
+                    <div class="stat-card-single">
+                        <span class="stat-label-single">📁 عدد الدعاوى</span>
+                        <div>
+                            <span class="stat-number-single gold">${uniqueCases.toLocaleString('en')}</span>
+                            <span class="stat-sub">دعوى قضائية</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ===== الملاحظات (Supabase) =====
+        // عمود الربط: case_number (رقم الدعوى الموحد)
+        let notesTenantColumn = null;
+
+        async function detectNotesTenantColumn() {
+            if (notesTenantColumn) return notesTenantColumn;
+            if (!supabaseClient) return null;
+            try {
+                const { data, error } = await supabaseClient
+                    .from(NOTES_TABLE)
+                    .select('*')
+                    .limit(1);
+                if (error) throw error;
+                if (data && data.length > 0) {
+                    const row = data[0];
+                    if (Object.prototype.hasOwnProperty.call(row, 'case_number')) {
+                        notesTenantColumn = 'case_number';
+                    } else if (Object.prototype.hasOwnProperty.call(row, 'tenant_id')) {
+                        notesTenantColumn = 'tenant_id';
+                    } else if (Object.prototype.hasOwnProperty.call(row, 'id')) {
+                        notesTenantColumn = 'id';
+                    } else {
+                        notesTenantColumn = 'case_number';
+                    }
+                } else {
+                    notesTenantColumn = 'case_number';
+                }
+                return notesTenantColumn;
+            } catch (e) {
+                console.error('detectNotesTenantColumn error:', e);
+                notesTenantColumn = 'case_number';
+                return notesTenantColumn;
+            }
+        }
+
+        async function fetchNotes(caseNumber) {
+            if (!supabaseClient) throw new Error('Supabase غير مهيأ');
+            const col = await detectNotesTenantColumn();
+            const { data, error } = await supabaseClient
+                .from(NOTES_TABLE)
+                .select('*')
+                .eq(col, caseNumber)
+                .order('date', { ascending: false });
+            if (error) throw error;
+            return data || [];
+        }
+
+        async function addNote(caseNumber, noteText) {
+            if (!supabaseClient) throw new Error('Supabase غير مهيأ');
+            const col = await detectNotesTenantColumn();
+            const payload = { date: todayISO(), note: noteText };
+            payload[col] = caseNumber;
+            const { error } = await supabaseClient
+                .from(NOTES_TABLE)
+                .insert([payload]);
+            if (error) throw error;
+        }
+
+        function updateNotesButtonLabel(buttonEl, count) {
+            if (!buttonEl) return;
+            buttonEl.textContent = `📝 ملاحظات [${count}]`;
+            if (count > 0) buttonEl.classList.add('has-notes');
+            else buttonEl.classList.remove('has-notes');
+        }
+
+        function renderCardNotesSection(sectionEl, notes) {
+            if (!sectionEl) return;
+            if (!notes || notes.length === 0) {
+                sectionEl.innerHTML = `<div class="card-notes-empty">لا توجد ملاحظات</div>`;
+                return;
+            }
+            let html = '';
+            notes.forEach((n) => {
+                const dateStr = escapeHtml(n.date || '—');
+                const noteStr = escapeHtml(n.note || '');
+                html += `
+                    <div class="card-note-item" title="${dateStr} 📝 ${noteStr}">
+                        <span class="note-date-inline">${dateStr}</span> 📝
+                        <span class="note-text-inline">${noteStr}</span>
+                    </div>
+                `;
+            });
+            sectionEl.innerHTML = html;
+        }
+
+        async function refreshCardNotes(caseNumber, notesBtnEl, notesSectionEl) {
+            if (!supabaseClient) {
+                if (notesBtnEl) updateNotesButtonLabel(notesBtnEl, 0);
+                if (notesSectionEl) renderCardNotesSection(notesSectionEl, []);
+                return;
+            }
+            try {
+                const notes = await fetchNotes(caseNumber);
+                updateNotesButtonLabel(notesBtnEl, notes.length);
+                renderCardNotesSection(notesSectionEl, notes);
+            } catch (e) {
+                console.error('refreshCardNotes error:', e);
+                updateNotesButtonLabel(notesBtnEl, 0);
+                renderCardNotesSection(notesSectionEl, []);
+            }
+        }
+
+        // نافذة الملاحظات: عرض + إضافة
+        function showNotesModal(caseNumber, circuit, appointmentDate, notesBtnEl, notesSectionEl) {
+            const modal = document.getElementById('notesModal');
+            const subtitle = document.getElementById('notesModalSubtitle');
+            const body = document.getElementById('notesModalBody');
+            subtitle.textContent = `دعوى ${caseNumber} — ${circuit}`;
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+
+            if (!supabaseClient) {
+                body.innerHTML = `<div class="note-error">⚠️ Supabase غير مهيأ. تحقق من الاتصال بالإنترنت.</div>`;
+                return;
+            }
+
+            body.innerHTML = `
+                <div class="note-form" style="display:flex;">
+                    <textarea id="noteTextInput" placeholder="اكتب الملاحظة هنا..."></textarea>
+                    <div class="note-form-actions">
+                        <button class="save-btn" id="saveNoteBtn">💾 حفظ الملاحظة</button>
+                        <button class="cancel-btn" id="cancelNoteBtn">✕ إلغاء</button>
+                    </div>
+                </div>
+                <div id="notesListContainer"></div>
+            `;
+
+            const saveBtn = document.getElementById('saveNoteBtn');
+            const cancelBtn = document.getElementById('cancelNoteBtn');
+            const textarea = document.getElementById('noteTextInput');
+            const listContainer = document.getElementById('notesListContainer');
+            textarea.focus();
+
+            // تحميل الملاحظات الحالية
+            (async () => {
+                try {
+                    const notes = await fetchNotes(caseNumber);
+                    if (!notes || notes.length === 0) {
+                        listContainer.innerHTML = `<div class="note-loading">لا توجد ملاحظات سابقة</div>`;
+                        return;
+                    }
+                    let html = '';
+                    notes.forEach((n) => {
+                        html += `
+                            <div class="note-card">
+                                <div class="note-date">📅 ${escapeHtml(n.date || '—')}</div>
+                                <div class="note-text">${escapeHtml(n.note || '')}</div>
+                            </div>
+                        `;
+                    });
+                    listContainer.innerHTML = html;
+                } catch (e) {
+                    listContainer.innerHTML = `<div class="note-error">⚠️ تعذر تحميل الملاحظات</div>`;
+                }
+            })();
+
+            cancelBtn.addEventListener('click', closeNotesModal);
+            saveBtn.addEventListener('click', async () => {
+                const text = textarea.value.trim();
+                if (!text) { textarea.focus(); return; }
+                saveBtn.disabled = true;
+                saveBtn.textContent = '⏳ جاري الحفظ...';
+                try {
+                    await addNote(caseNumber, text);
+                    await refreshCardNotes(caseNumber, notesBtnEl, notesSectionEl);
+                    closeNotesModal();
+                } catch (e) {
+                    console.error('addNote error:', e);
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = '💾 حفظ الملاحظة';
+                    const msg = (e && (e.message || e.details || e.hint)) ? `${e.message || ''} ${e.details || ''} ${e.hint || ''}`.trim() : 'خطأ غير معروف';
+                    body.innerHTML += `<div class="note-error">⚠️ فشل الحفظ: ${escapeHtml(msg)}</div>`;
+                }
+            });
+        }
+
+        function escapeHtml(s) {
+            return String(s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function closeNotesModal() {
+            const modal = document.getElementById('notesModal');
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // ===== رسم الكروت =====
+        function renderTenantCards() {
+            const gridContainer = document.getElementById('tenantsGrid');
+            if (!gridContainer) return;
+            gridContainer.innerHTML = '';
+
+            // ترتيب حسب تاريخ الموعد (الأقرب أولاً)
+            const sortedSessions = [...sessionsData].sort((a, b) => {
+                const da = parseHijriDate(a.appointmentDate);
+                const db = parseHijriDate(b.appointmentDate);
+                if (!da && !db) return 0;
+                if (!da) return 1;
+                if (!db) return -1;
+                return da - db;
+            });
+
+            sortedSessions.forEach((session) => {
+                const {
+                    caseNumber, degree, circuit, caseDate,
+                    appointmentType, appointmentDate, appointmentTime, oldCaseNumber
+                } = session;
+
+                const oldCaseDisplay = oldCaseNumber && String(oldCaseNumber).trim() !== ''
+                    ? escapeHtml(oldCaseNumber)
+                    : '—';
+                const oldCaseClass = oldCaseNumber && String(oldCaseNumber).trim() !== ''
+                    ? 'detail-value old'
+                    : 'detail-value old empty';
+
+                const card = document.createElement('div');
+                card.className = 'tenant-card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div class="apartment-label">⚖️ ${escapeHtml(caseNumber)} <span class="payment-system-inline">[${escapeHtml(degree)}]</span></div>
+                    </div>
+                    <div class="tenant-name">${escapeHtml(circuit)}</div>
+                    <div class="details-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">تاريخ الدعوى</span>
+                            <span class="detail-value date">${formatDate(caseDate)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">نوع الموعد</span>
+                            <span class="detail-value">${escapeHtml(appointmentType || '—')}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">تاريخ الموعد</span>
+                            <span class="detail-value date">${formatDate(appointmentDate)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">وقت الموعد</span>
+                            <span class="detail-value time">${escapeHtml(appointmentTime || '—')}</span>
+                        </div>
+                        <div class="detail-item" style="grid-column: 1 / -1; border-left: none;">
+                            <span class="detail-label">رقم الدعوى القديم</span>
+                            <span class="${oldCaseClass}">${oldCaseDisplay}</span>
+                        </div>
+                    </div>
+                    ${renderCountdown(appointmentDate)}
+                    <div class="card-footer">
+                        <button class="notes-button">📝 ملاحظات [—]</button>
+                    </div>
+                    <div class="card-notes-section"></div>
+                `;
+
+                const notesBtn = card.querySelector('.notes-button');
+                const notesSection = card.querySelector('.card-notes-section');
+
+                notesBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showNotesModal(caseNumber, circuit, appointmentDate, notesBtn, notesSection);
+                });
+
+                gridContainer.appendChild(card);
+
+                refreshCardNotes(caseNumber, notesBtn, notesSection);
+            });
+
+            if (sessionsData.length === 0) {
+                gridContainer.innerHTML = '<div style="background:#001a0a; padding:1.5rem; border-radius:8px; text-align:center; color:#FFF;">لا توجد جلسات مسجلة حالياً</div>';
+            }
+        }
+
+        // ===== ربط الأحداث =====
+        document.getElementById('notesModalCloseBtn').addEventListener('click', closeNotesModal);
+        document.getElementById('notesModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeNotesModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeNotesModal();
+        });
+
+        function init() {
+            renderStats();
+            renderTenantCards();
+        }
+        setTimeout(init, 2600);
+    </script>
+</body>
+</html>
